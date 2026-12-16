@@ -46,6 +46,18 @@ The estimator reported convergence in this example.
 Follow the [worked example](https://hurcheson.github.io/calibcheck/articles/calibcheck.html)
 to interpret the ledger and inspect the exact certificate.
 
+### How to read the example
+
+| Weights | Largest miss | Gap above the best possible |
+| --- | ---: | ---: |
+| Supplied | 80 percentage points | 40 percentage points |
+| After adjustment | 72 percentage points | 32 percentage points |
+| Equal weights | 40 percentage points | 0 percentage points |
+
+Adjustment recovers eight percentage points. No reweighting can erase the remaining 40-point conflict between the targets. The ideal weights in this example are a benchmark, not a general recommendation.
+
+[Package documentation](https://hurcheson.github.io/calibcheck/) · [Versioned source](https://github.com/hurcheson/calibcheck/releases/tag/v0.1.0) · [Citation metadata](CITATION.cff)
+
 ## Working with your data
 
 `check_feasibility(M, target, lower=0, upper=1)` works even when no producer

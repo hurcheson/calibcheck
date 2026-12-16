@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "Please cite the version of calibcheck used in your analysis."
+title: "calibcheck: Audit Normalized Calibration Weights"
+type: software
+authors:
+  - family-names: Ofori
+    given-names: Hurcheson Asante
+    orcid: "https://orcid.org/0009-0009-7453-4471"
+repository-code: "https://github.com/hurcheson/calibcheck"
+url: "https://hurcheson.github.io/calibcheck/"
