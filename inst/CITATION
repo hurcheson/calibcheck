@@ -3,4 +3,5 @@ bibentry(bibtype = "Manual",
   author = person("Hurcheson Asante", "Ofori"),
   year = "2026",
   note = paste("R package version", meta$Version),
+  doi = "10.32614/CRAN.package.calibcheck",
   url = "https://hurcheson.github.io/calibcheck/")

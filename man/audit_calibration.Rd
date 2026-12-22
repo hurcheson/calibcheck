@@ -7,7 +7,7 @@
   concentration = TRUE)}
 \arguments{
 \item{M}{Numeric or logical binary matrix with margin cells as rows and tasks as columns.}
-\item{target}{Target fractions, one per row; roundoff just above one within two machine epsilons is corrected with a warning.}
+\item{target}{Target fractions, one per row; roundoff just above one within two machine epsilons is corrected with a warning. Targets are matched by position. If both sets of labels are unique and identical except for order, the function stops. Other labels are not used for matching.}
 \item{raw}{Optional nonnegative finite weights with positive finite sum.}
 \item{final}{Optional post-processed weights in the same column order.}
 \item{converged}{Optional logical upstream convergence flag; unknown is NA.}
