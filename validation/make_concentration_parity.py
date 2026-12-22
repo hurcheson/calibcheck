@@ -1,14 +1,19 @@
 """Independent two-step per-task SciPy LP for bounded concentration."""
+import argparse
 import numpy as np
 from scipy.optimize import linprog
 
-rng = np.random.default_rng(8007)
-for i in range(20):
-    n, k = 8, 5
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--stress", action="store_true", help="run 600 variable-size cases")
+stress = parser.parse_args().stress
+rng = np.random.default_rng(221226 if stress else 8007)
+cases = 600 if stress else 20
+for i in range(cases):
+    n, k = (int(rng.integers(5, 35)), int(rng.integers(1, 8))) if stress else (8, 5)
     M = rng.integers(0, 2, (k, n))
     M[:, 1] = M[:, 0]
-    l = rng.random(n) * .04
-    u = l + rng.random(n) * .3 + .11
+    l = rng.random(n) * .4 / n if stress else rng.random(n) * .04
+    u = l + rng.random(n) * .3 + (1.1 / n if stress else .11)
     t = rng.random(k)
     obj = np.r_[np.zeros(n), 1]
     eq = [np.r_[np.ones(n), 0]]
@@ -24,4 +29,4 @@ for i in range(20):
     assert q.success
     f = lambda a: ','.join(format(float(v), '.17g') for v in np.ravel(a))
     print(f'a <- check_feasibility(matrix(c({f(M)}),{k},{n},byrow=TRUE),c({f(t)}),lower=c({f(l)}),upper=c({f(u)})); stopifnot(abs(a$upper-{p.fun:.17g})<1e-7,abs(a$min_max_weight-{q.fun:.17g})<1e-7)')
-print('cat("PASS 20 bounded concentration cases vs independent two-step SciPy LP\\n")')
+print(f'cat("PASS {cases} bounded concentration cases vs independent two-step SciPy LP\\n")')

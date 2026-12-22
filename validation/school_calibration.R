@@ -1,4 +1,4 @@
-# Run with calibcheck 0.1.0 and the survey package installed.
+# Run with calibcheck and the survey package installed.
 library(calibcheck)
 data("api", package = "survey")
 types <- c("E", "H", "M")
