@@ -141,13 +141,22 @@ check_feasibility <- function(M,target,tolerance=1e-6,lower=0,upper=1,
   if(any(lo>hi)) stop("Lower bound exceeds upper bound")
   bounded <- any(lo!=0|hi!=1); scope <- if(bounded) "bounded_simplex" else "unrestricted_simplex"
   f <- list(status="solver_failed",scope=scope,lower=NA_real_,upper=NA_real_,exact=FALSE)
-  # The target tolerance never relaxes normalization. Bounds such as d/sum(d)
-  # inherit the error of sum(d). Without extended precision (ARM Macs), that
-  # can reach (n - 1) * eps / 2 in relative terms, so allow that and no more
-  # beyond a small constant for the division and the final comparison.
-  mass_guard <- (16 + n / 2) * .Machine$double.eps
-  if (box_mass(lo) > 1 + mass_guard || box_mass(hi) < 1 - mass_guard) {
+  # Input summation can explain a larger discrepancy, but cannot justify
+  # accepting a witness whose total differs from one by that amount.
+  mass_guard <- 16 * .Machine$double.eps
+  input_guard <- (16 + n / 2) * .Machine$double.eps
+  lower_excess <- box_mass(lo) - 1
+  upper_shortfall <- 1 - box_mass(hi)
+  excess <- max(lower_excess, upper_shortfall)
+  if (excess > input_guard) {
     f$status <- "empty_weight_domain"
+    return(f)
+  }
+  if (excess > mass_guard) {
+    f$status <- "numerically_ambiguous"
+    f$reason <- if (lower_excess > mass_guard)
+      "Lower limits sum to more than one, possibly due to rounding." else
+      "Upper limits sum to less than one, possibly due to rounding."
     return(f)
   }
   if(xor(is.null(target_num),is.null(target_den))) stop("Provide both target_num and target_den")

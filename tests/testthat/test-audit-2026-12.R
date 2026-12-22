@@ -40,7 +40,7 @@ test_that("large boxes distinguish rounding from insufficient or excess mass", {
   expect_equal(f$min_max_weight, 1/n, tolerance = 1e-9)
 })
 
-test_that("normalized weights are valid bounds despite rounding", {
+test_that("normalized limits are never rejected solely for summation error", {
   # Reduce() adds in double precision, as sum() does on ARM Macs, so every
   # platform tests the larger error.
   sums <- list(platform = sum, double = function(x) Reduce(`+`, x))
@@ -51,12 +51,42 @@ test_that("normalized weights are valid bounds despite rounding", {
       p <- d / sums[[s]](d)
       target <- min(1, sum(p[M == 1]))
       status <- function(...) check_feasibility(M, target, ..., concentration = FALSE)$status
-      if (!identical(c(status(upper = p), status(lower = p), status(lower = p, upper = p)),
-                     rep("attainable_to_tolerance", 3))) fail(paste(label, "n =", n, s))
+      results <- c(status(upper = p), status(lower = p), status(lower = p, upper = p))
+      allowed <- "attainable_to_tolerance"
+      if (s == "double" || .Machine$sizeof.longdouble <= 8)
+        allowed <- c(allowed, "numerically_ambiguous")
+      if (!all(results %in% allowed)) fail(paste(label, "n =", n, s, results))
+      if (any(results == "numerically_ambiguous"))
+        expect_identical(status(lower = p * (1 - 1e-9), upper = p * (1 + 1e-9)),
+                         "attainable_to_tolerance")
     }
   }
   for (d in c(757 / 15, 33.847, .1, 1.1))
     for (n in c(seq(2, 200, by = 3), 1000, 10000)) check(rep(d, n), paste("d =", d))
   for (n in c(50, 500, 5000)) check(1 + (seq_len(n) * 7919) %% 101 / 37, "unequal")
   succeed()
+})
+
+test_that("uncertain normalization explains both directions before solving", {
+  for (n in c(20000L, 100000L)) {
+    M <- matrix(rep(c(0, 1), n / 2), 1)
+    short <- check_feasibility(M, .5, upper = (1 - 1.5e-12) / n)
+    over <- check_feasibility(M, .5, lower = (1 + 1.5e-12) / n)
+    expect_identical(short$status, "numerically_ambiguous")
+    expect_identical(over$status, "numerically_ambiguous")
+    expect_match(short$reason, "Upper limits.*less than one.*rounding")
+    expect_match(over$reason, "Lower limits.*more than one.*rounding")
+    expect_null(short$weight_witness)
+    expect_null(over$weight_witness)
+  }
+})
+
+test_that("both normalization thresholds are inclusive", {
+  n <- 64L
+  M <- matrix(0, 1, n)
+  status <- function(e) check_feasibility(M, 0, upper = (1 - e * .Machine$double.eps) / n)$status
+  expect_identical(status(16), "attainable_to_tolerance")
+  expect_identical(status(17), "numerically_ambiguous")
+  expect_identical(status(48), "numerically_ambiguous")
+  expect_identical(status(49), "empty_weight_domain")
 })
