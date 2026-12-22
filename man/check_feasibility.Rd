@@ -17,7 +17,7 @@ box bounds. The numerical primal and signed-dual estimates are separate from
 any exact rational certificate. Status is attainable_to_tolerance,
 infeasible_to_tolerance, numerically_ambiguous, solver_failed, or
 empty_weight_domain. The last status refers to the box itself.
-Uniform bounds are compared with \code{1/n} directly. The numerical check
+The numerical check
 for total weight uses a fixed allowance of 16 machine epsilons, independent
 of the target tolerance and sample size. The guard band
 does not constitute a rigorous floating-point error bound. For unrestricted

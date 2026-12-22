@@ -39,3 +39,14 @@ test_that("large boxes distinguish rounding from insufficient or excess mass", {
   expect_equal(f$weight_witness, c(.5, .5), tolerance = 1e-15)
   expect_equal(f$min_max_weight, 1/n, tolerance = 1e-9)
 })
+
+test_that("normalized constant weights are valid bounds despite rounding", {
+  for (d in c(757 / 15, 33.847, .1, 1.1)) for (n in 2:200) {
+    M <- matrix(as.numeric(seq_len(n) <= n %/% 2), 1)
+    p <- rep(d, n) / sum(rep(d, n))
+    status <- function(...) check_feasibility(M, (n %/% 2) / n, ..., concentration = FALSE)$status
+    if (!identical(c(status(upper = p), status(lower = p), status(lower = p, upper = p)),
+                   rep("attainable_to_tolerance", 3))) fail(paste("d =", d, "n =", n))
+  }
+  succeed()
+})

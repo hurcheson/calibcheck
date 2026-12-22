@@ -141,11 +141,10 @@ check_feasibility <- function(M,target,tolerance=1e-6,lower=0,upper=1,
   if(any(lo>hi)) stop("Lower bound exceeds upper bound")
   bounded <- any(lo!=0|hi!=1); scope <- if(bounded) "bounded_simplex" else "unrestricted_simplex"
   f <- list(status="solver_failed",scope=scope,lower=NA_real_,upper=NA_real_,exact=FALSE)
-  # The target tolerance never relaxes normalization. Compare uniform
-  # bounds directly with 1/n, even if their product with n rounds to one.
+  # The target tolerance never relaxes normalization. The allowance is fixed
+  # and covers bounds such as d/sum(d), which can round to either side of 1/n.
   mass_guard <- 16 * .Machine$double.eps
-  if (min(lo) > 1/n || max(hi) < 1/n ||
-      box_mass(lo) > 1 + mass_guard || box_mass(hi) < 1 - mass_guard) {
+  if (box_mass(lo) > 1 + mass_guard || box_mass(hi) < 1 - mass_guard) {
     f$status <- "empty_weight_domain"
     return(f)
   }
