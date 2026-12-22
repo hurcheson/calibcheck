@@ -1,5 +1,8 @@
 # calibcheck
 
+[![CRAN version](https://www.r-pkg.org/badges/version/calibcheck)](https://cran.r-project.org/package=calibcheck)
+[![DOI](https://img.shields.io/badge/DOI-10.32614%2FCRAN.package.calibcheck-blue)](https://doi.org/10.32614/CRAN.package.calibcheck)
+
 Can your data support the calibration targets you chose? calibcheck audits
 normalized weights from any estimator. It measures the smallest attainable margin
 error and compares it with the error in your supplied weights, before and after
@@ -7,11 +10,10 @@ post-processing.
 
 ## Installation
 
-Install the [0.1.0 GitHub release](https://github.com/hurcheson/calibcheck/releases/tag/v0.1.0):
+Install the stable release from [CRAN](https://cran.r-project.org/package=calibcheck).
 
 ```r
-# install.packages("remotes")
-remotes::install_github("hurcheson/calibcheck@v0.1.0")
+install.packages("calibcheck")
 library(calibcheck)
 ```
 
@@ -77,3 +79,8 @@ rows cannot reliably be grouped into complete margins; no total warning is infer
   outputs are not evidence of a general package defect.
 - MIT licensed. Maintainer: Hurcheson Asante Ofori.
 - Public examples and tests use synthetic or built-in R data.
+
+## Citation
+
+Ofori, Hurcheson Asante (2026). *calibcheck: Audit Normalized Calibration Weights*.
+R package version 0.1.0. [doi:10.32614/CRAN.package.calibcheck](https://doi.org/10.32614/CRAN.package.calibcheck).
