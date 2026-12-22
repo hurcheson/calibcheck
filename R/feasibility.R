@@ -78,10 +78,48 @@ rationalize_certificate <- function(M, target_num, target_den, feasibility, tole
   best
 }
 
+# Smallest maximum individual weight under heterogeneous boxes. For pattern j,
+# mass q_j can be spread with every weight at most t exactly when
+# q_j <= U_j(t) = sum_i min(hi_i, t) and t >= max(lo). U_j is concave and
+# piecewise linear, so tangents are valid cuts and each LP value is a lower
+# bound. The first LP solution that satisfies the true U_j is optimal.
+bounded_concentration <- function(A,target,ub,lo,hi,group,l,u,guard,max_iter=100L,time_limit=10) {
+  k <- nrow(A); m <- ncol(A); j <- seq_len(m); start <- proc.time()[[3L]]
+  capacity <- function(t) as.numeric(rowsum(pmin(hi,t),group,reorder=TRUE))
+  slope <- function(t) as.numeric(rowsum(as.numeric(hi>t),group,reorder=TRUE))
+  floor_t <- max(lo); cuts_a <- cuts_b <- list(); t <- floor_t; best <- NA_real_
+  for(iter in seq_len(max_iter)) {
+    s <- slope(t); cuts_a[[iter]] <- s; cuts_b[[iter]] <- capacity(t)-s*t
+    base <- 2*k+1+2*m+1; nc <- length(cuts_a); off <- base+(seq_len(nc)-1L)*m
+    cut_rows <- do.call(rbind,lapply(seq_len(nc),function(h) {
+      z <- which(cuts_a[[h]]!=0)
+      rbind(cbind(off[h]+j,j,1),if(length(z)) cbind(off[h]+z,m+1,-cuts_a[[h]][z]))
+    }))
+    left <- max(1L,as.integer(ceiling(time_limit-(proc.time()[[3L]]-start))))
+    Q <- sparse_lp("min",c(rep(0,m),1),
+      rbind(cbind(A,0),cbind(-A,0),c(rep(1,m),0)),
+      c(rep("<=",2*k),"=",rep(">=",m),rep("<=",m),">=",rep("<=",nc*m)),
+      c(target+ub,-target+ub,1,l,u,floor_t,unlist(cuts_b)),
+      rbind(cbind(2*k+1+j,j,1),cbind(2*k+1+m+j,j,1),cbind(base,m+1,1),cut_rows),timeout=left)
+    if(!isTRUE(Q$status==0)) return(list(status=Q$status,cap=NA_real_))
+    q <- Q$solution[j]; cap <- Q$solution[m+1]
+    if(all(q<=capacity(cap)+guard)) {
+      ok <- all(q>=l-guard) && all(q<=u+guard) && abs(sum(q)-1)<=guard &&
+        max(abs(drop(A%*%q)-target))<=ub+guard
+      if(ok) best <- cap
+      return(list(status=Q$status,cap=best))
+    }
+    if(proc.time()[[3L]]-start>time_limit) return(list(status=7L,cap=NA_real_))
+    t <- cap
+  }
+  list(status=NA_integer_,cap=NA_real_)
+}
+
 #' Feasibility of target margins independently of producer weights.
 check_feasibility <- function(M,target,tolerance=1e-6,lower=0,upper=1,
                               target_num=NULL,target_den=NULL, concentration=TRUE) {
   M <- validate_matrix(M); k <- nrow(M); n <- ncol(M)
+  check_target_names(M, target)
   target <- validate_target(target, k)
   if(!is.numeric(tolerance)||length(tolerance)!=1||!is.finite(tolerance)||tolerance<=0) stop("Invalid tolerance")
   if(!is.logical(concentration)||length(concentration)!=1||is.na(concentration)) stop("Invalid concentration flag")
@@ -93,7 +131,9 @@ check_feasibility <- function(M,target,tolerance=1e-6,lower=0,upper=1,
   if(any(lo>hi)) stop("Lower bound exceeds upper bound")
   bounded <- any(lo!=0|hi!=1); scope <- if(bounded) "bounded_simplex" else "unrestricted_simplex"
   f <- list(status="solver_failed",scope=scope,lower=NA_real_,upper=NA_real_,exact=FALSE)
-  if(sum(lo)>1 || sum(hi)<1) {f$status <- "empty_weight_domain"; return(f)}
+  # Bounds such as rep(1/n, n) can sum to one minus a rounding error.
+  domain_guard <- max(16,n)*.Machine$double.eps
+  if(sum(lo)>1+domain_guard || sum(hi)<1-domain_guard) {f$status <- "empty_weight_domain"; return(f)}
   if(xor(is.null(target_num),is.null(target_den))) stop("Provide both target_num and target_den")
   if(!is.null(target_num)) {
     if(!is.numeric(target_num)||length(target_num)!=k||any(!is.finite(target_num))||any(target_num!=trunc(target_num))||
@@ -168,20 +208,9 @@ check_feasibility <- function(M,target,tolerance=1e-6,lower=0,upper=1,
          max(abs(drop(A%*%q)-target))<=ub+guard) f$min_max_weight <- cap
     }
   } else {
-    j <- seq_len(n)
-    Q <- sparse_lp("min", c(rep(0,n),1),
-      rbind(cbind(M,0),cbind(-M,0),c(rep(1,n),0)),
-      c(rep("<=",2*k),"=",rep(c(">=","<=","<="),each=n)),
-      c(target+ub,-target+ub,1,lo,hi,rep(0,n)),
-      rbind(cbind(2*k+1+j,j,1), cbind(2*k+1+n+j,j,1),
-            cbind(2*k+1+2*n+j,j,1), cbind(2*k+1+2*n+j,n+1,-1)), timeout=10L)
+    Q <- bounded_concentration(A,target,ub,lo,hi,group,l,u,guard)
     f$concentration_status <- Q$status
-    if(isTRUE(Q$status==0)) {
-      q <- Q$solution[seq_len(n)]; cap <- Q$solution[n+1]
-      if(all(q>=lo-guard) && all(q<=hi+guard) && abs(sum(q)-1)<=guard &&
-         max(q)<=cap+guard && max(abs(drop(M%*%q)-target))<=ub+guard)
-        f$min_max_weight <- cap
-    }
+    f$min_max_weight <- Q$cap
   }
   f
 }

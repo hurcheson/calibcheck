@@ -17,6 +17,16 @@ validate_target <- function(target, k) {
   target
 }
 
+# Matching is positional. Refuse the same labels in a different order, which
+# would otherwise compare each target with the wrong row.
+check_target_names <- function(M, target) {
+  a <- rownames(M); b <- names(target)
+  if (!is.null(a) && !is.null(b) && !identical(a,b) && length(a)==length(b) &&
+      !anyDuplicated(a) && !anyDuplicated(b) && setequal(a,b))
+    stop("names(target) and rownames(M) contain the same labels in a different order")
+  invisible(NULL)
+}
+
 normalize_weights <- function(w, n) {
   if (!is.numeric(w) || length(w)!=n || any(!is.finite(w)) || any(w<0) ||
       !is.finite(sum(w)) || sum(w)<=0) stop("Invalid weights")
@@ -28,6 +38,7 @@ audit_calibration <- function(M, target, raw=NULL, final=NULL, converged=NA, tol
                               case_id=NULL, margin=NULL, level=NULL, lower=0, upper=1,
                               target_num=NULL,target_den=NULL, concentration=TRUE) {
   M <- validate_matrix(M); k <- nrow(M); n <- ncol(M)
+  check_target_names(M, target)
   target <- validate_target(target, k)
   if (!is.numeric(tolerance) || length(tolerance)!=1 || !is.finite(tolerance) || tolerance<=0)
     stop("Invalid tolerance")
