@@ -83,4 +83,4 @@ rows cannot reliably be grouped into complete margins; no total warning is infer
 ## Citation
 
 Ofori, Hurcheson Asante (2026). *calibcheck: Audit Normalized Calibration Weights*.
-R package version 0.1.0. [doi:10.32614/CRAN.package.calibcheck](https://doi.org/10.32614/CRAN.package.calibcheck).
+R package version 0.1.0. [DOI: 10.32614/CRAN.package.calibcheck](https://doi.org/10.32614/CRAN.package.calibcheck).
