@@ -5,10 +5,19 @@ Version: 0.1.0.9000
 Authors@R: person("Hurcheson Asante", "Ofori", role = c("aut", "cre", "cph"), email = "oforihurcheson@gmail.com")
 Author: Hurcheson Asante Ofori [aut, cre, cph]
 Maintainer: Hurcheson Asante Ofori <oforihurcheson@gmail.com>
-Description: Independent diagnostics for whether binary target
-    margins can be attained using nonnegative normalized weights. Reports
-    numerical primal and dual residual bounds, checks rational certificates,
-    and separates achieved balance from numerical convergence.
+Description: Checks whether nonnegative weights that sum to one can reproduce
+    target proportions for binary indicators, with optional bounds on each
+    weight. This helps analysts distinguish unattainable survey calibration
+    targets from discrepancies introduced by fitting or adjusting weights.
+    Linear programming provides lower and upper bounds on the smallest
+    possible maximum absolute discrepancy across target proportions.
+    For eligible rational targets without additional weight bounds, integer
+    arithmetic verifies certificates of these bounds. The audit compares
+    achieved proportions before and after weight adjustment and reports
+    unsupported categories and effective sample sizes. For background on
+    survey calibration see Deville and Särndal (1992)
+    <doi:10.1080/01621459.1992.10475217> and for linear programming duality
+    see Boyd and Vandenberghe (2004) <doi:10.1017/CBO9780511804441>.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Language: en-US
