@@ -40,13 +40,23 @@ test_that("large boxes distinguish rounding from insufficient or excess mass", {
   expect_equal(f$min_max_weight, 1/n, tolerance = 1e-9)
 })
 
-test_that("normalized constant weights are valid bounds despite rounding", {
-  for (d in c(757 / 15, 33.847, .1, 1.1)) for (n in 2:200) {
+test_that("normalized weights are valid bounds despite rounding", {
+  # Reduce() adds in double precision, as sum() does on ARM Macs, so every
+  # platform tests the larger error.
+  sums <- list(platform = sum, double = function(x) Reduce(`+`, x))
+  check <- function(d, label) {
+    n <- length(d)
     M <- matrix(as.numeric(seq_len(n) <= n %/% 2), 1)
-    p <- rep(d, n) / sum(rep(d, n))
-    status <- function(...) check_feasibility(M, (n %/% 2) / n, ..., concentration = FALSE)$status
-    if (!identical(c(status(upper = p), status(lower = p), status(lower = p, upper = p)),
-                   rep("attainable_to_tolerance", 3))) fail(paste("d =", d, "n =", n))
+    for (s in names(sums)) {
+      p <- d / sums[[s]](d)
+      target <- min(1, sum(p[M == 1]))
+      status <- function(...) check_feasibility(M, target, ..., concentration = FALSE)$status
+      if (!identical(c(status(upper = p), status(lower = p), status(lower = p, upper = p)),
+                     rep("attainable_to_tolerance", 3))) fail(paste(label, "n =", n, s))
+    }
   }
+  for (d in c(757 / 15, 33.847, .1, 1.1))
+    for (n in c(seq(2, 200, by = 3), 1000, 10000)) check(rep(d, n), paste("d =", d))
+  for (n in c(50, 500, 5000)) check(1 + (seq_len(n) * 7919) %% 101 / 37, "unequal")
   succeed()
 })

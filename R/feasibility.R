@@ -141,9 +141,11 @@ check_feasibility <- function(M,target,tolerance=1e-6,lower=0,upper=1,
   if(any(lo>hi)) stop("Lower bound exceeds upper bound")
   bounded <- any(lo!=0|hi!=1); scope <- if(bounded) "bounded_simplex" else "unrestricted_simplex"
   f <- list(status="solver_failed",scope=scope,lower=NA_real_,upper=NA_real_,exact=FALSE)
-  # The target tolerance never relaxes normalization. The allowance is fixed
-  # and covers bounds such as d/sum(d), which can round to either side of 1/n.
-  mass_guard <- 16 * .Machine$double.eps
+  # The target tolerance never relaxes normalization. Bounds such as d/sum(d)
+  # inherit the error of sum(d). Without extended precision (ARM Macs), that
+  # can reach (n - 1) * eps / 2 in relative terms, so allow that and no more
+  # beyond a small constant for the division and the final comparison.
+  mass_guard <- (16 + n / 2) * .Machine$double.eps
   if (box_mass(lo) > 1 + mass_guard || box_mass(hi) < 1 - mass_guard) {
     f$status <- "empty_weight_domain"
     return(f)

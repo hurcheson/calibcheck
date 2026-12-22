@@ -18,8 +18,8 @@ any exact rational certificate. Status is attainable_to_tolerance,
 infeasible_to_tolerance, numerically_ambiguous, solver_failed, or
 empty_weight_domain. The last status refers to the box itself.
 The numerical check
-for total weight uses a fixed allowance of 16 machine epsilons, independent
-of the target tolerance and sample size. The guard band
+for total weight allows \code{16 + n/2} machine epsilons, the rounding error
+that \code{d/sum(d)} can carry. It does not depend on the target tolerance. The guard band
 does not constitute a rigorous floating-point error bound. For unrestricted
 problems with exact rational targets, the verifier attempts an exact decision.
 Bounded results are numerical only. The min_max_weight diagnostic estimates
