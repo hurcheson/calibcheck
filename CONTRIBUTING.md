@@ -8,8 +8,8 @@ value-based tests and updated documentation. The maintainer reviews all changes.
 ## Validate a source checkout
 
 From the parent directory: `R CMD INSTALL calibcheck` then
-`Rscript calibcheck/tests/regression.R`. Build then use `R CMD check --as-cran --no-manual calibcheck_0.1.0.tar.gz`
-for package checks. For SciPy parity, run
+`Rscript calibcheck/tests/regression.R`. Build then use `R CMD check --as-cran --no-manual calibcheck_<version>.tar.gz`
+with the version printed by `R CMD build` for package checks. For SciPy parity, run
 `python calibcheck/validation/make_parity.py > parity.R`, then source the R
 implementation and `parity.R`. Source `validation/state_example.R` for a small
 nonbiological empirical illustration; the sampling restriction is deliberate.
