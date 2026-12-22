@@ -22,3 +22,20 @@ test_that("heterogeneous concentration matches a hand-solved case", {
   f <- check_feasibility(M, .9, lower = c(0, .6, 0, 0))
   expect_equal(f$min_max_weight, .6, tolerance = 1e-9)
 })
+
+test_that("large boxes distinguish rounding from insufficient or excess mass", {
+  n <- 10000L
+  M <- matrix(rep(c(0, 1), n / 2), 1)
+  below <- (1 - 1.5e-12) / n
+  above <- (1 + 1.5e-12) / n
+  status <- function(...) check_feasibility(M, .5, ..., concentration = FALSE)$status
+  expect_identical(status(upper = below), "empty_weight_domain")
+  expect_identical(status(lower = above), "empty_weight_domain")
+  expect_identical(status(upper = rep(c(.5, 1.5), n / 2) * below), "empty_weight_domain")
+  expect_identical(status(lower = rep(c(.5, 1.5), n / 2) * above), "empty_weight_domain")
+  expect_identical(status(lower = below, upper = above), "attainable_to_tolerance")
+  f <- check_feasibility(M, .5, lower = 1/n, upper = 1/n)
+  expect_identical(f$status, "attainable_to_tolerance")
+  expect_equal(f$weight_witness, c(.5, .5), tolerance = 1e-15)
+  expect_equal(f$min_max_weight, 1/n, tolerance = 1e-9)
+})

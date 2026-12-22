@@ -78,6 +78,16 @@ rationalize_certificate <- function(M, target_num, target_den, feasibility, tole
   best
 }
 
+# mean.default corrects for summation error. Multiply constant bounds once
+# so thousands of copies of 1/n do not accumulate error within a pattern.
+box_mass <- function(x) {
+  if (all(x == x[1L])) length(x) * x[1L] else length(x) * mean(x)
+}
+
+pattern_mass <- function(x, group) {
+  vapply(split(x, group), box_mass, numeric(1), USE.NAMES = FALSE)
+}
+
 # Smallest maximum individual weight under heterogeneous boxes. For pattern j,
 # mass q_j can be spread with every weight at most t exactly when
 # q_j <= U_j(t) = sum_i min(hi_i, t) and t >= max(lo). U_j is concave and
@@ -85,7 +95,7 @@ rationalize_certificate <- function(M, target_num, target_den, feasibility, tole
 # bound. The first LP solution that satisfies the true U_j is optimal.
 bounded_concentration <- function(A,target,ub,lo,hi,group,l,u,guard,max_iter=100L,time_limit=10) {
   k <- nrow(A); m <- ncol(A); j <- seq_len(m); start <- proc.time()[[3L]]
-  capacity <- function(t) as.numeric(rowsum(pmin(hi,t),group,reorder=TRUE))
+  capacity <- function(t) pattern_mass(pmin(hi,t), group)
   slope <- function(t) as.numeric(rowsum(as.numeric(hi>t),group,reorder=TRUE))
   floor_t <- max(lo); cuts_a <- cuts_b <- list(); t <- floor_t; best <- NA_real_
   for(iter in seq_len(max_iter)) {
@@ -104,7 +114,7 @@ bounded_concentration <- function(A,target,ub,lo,hi,group,l,u,guard,max_iter=100
     if(!isTRUE(Q$status==0)) return(list(status=Q$status,cap=NA_real_))
     q <- Q$solution[j]; cap <- Q$solution[m+1]
     if(all(q<=capacity(cap)+guard)) {
-      ok <- all(q>=l-guard) && all(q<=u+guard) && abs(sum(q)-1)<=guard &&
+      ok <- cap >= floor_t-guard && all(q>=l-guard) && all(q<=u+guard) && abs(sum(q)-1)<=guard &&
         max(abs(drop(A%*%q)-target))<=ub+guard
       if(ok) best <- cap
       return(list(status=Q$status,cap=best))
@@ -131,9 +141,14 @@ check_feasibility <- function(M,target,tolerance=1e-6,lower=0,upper=1,
   if(any(lo>hi)) stop("Lower bound exceeds upper bound")
   bounded <- any(lo!=0|hi!=1); scope <- if(bounded) "bounded_simplex" else "unrestricted_simplex"
   f <- list(status="solver_failed",scope=scope,lower=NA_real_,upper=NA_real_,exact=FALSE)
-  # Bounds such as rep(1/n, n) can sum to one minus a rounding error.
-  domain_guard <- max(16,n)*.Machine$double.eps
-  if(sum(lo)>1+domain_guard || sum(hi)<1-domain_guard) {f$status <- "empty_weight_domain"; return(f)}
+  # The target tolerance never relaxes normalization. Compare uniform
+  # bounds directly with 1/n, even if their product with n rounds to one.
+  mass_guard <- 16 * .Machine$double.eps
+  if (min(lo) > 1/n || max(hi) < 1/n ||
+      box_mass(lo) > 1 + mass_guard || box_mass(hi) < 1 - mass_guard) {
+    f$status <- "empty_weight_domain"
+    return(f)
+  }
   if(xor(is.null(target_num),is.null(target_den))) stop("Provide both target_num and target_den")
   if(!is.null(target_num)) {
     if(!is.numeric(target_num)||length(target_num)!=k||any(!is.finite(target_num))||any(target_num!=trunc(target_num))||
@@ -143,7 +158,7 @@ check_feasibility <- function(M,target,tolerance=1e-6,lower=0,upper=1,
   keep <- !duplicated(t(M)); A <- M[,keep,drop=FALSE]; m <- ncol(A)
   # Group all identical columns. Group IDs from a binary-pattern string.
   keys <- apply(M,2,paste0,collapse=""); group <- match(keys,keys[keep]); count <- tabulate(group,m)
-  l <- as.numeric(rowsum(lo,group,reorder=TRUE)); u <- pmin(1,as.numeric(rowsum(hi,group,reorder=TRUE)))
+  l <- pattern_mass(lo, group); u <- pmin(1, pattern_mass(hi, group))
   C <- rbind(cbind(A,-1),cbind(-A,-1),c(rep(1,m),0))
   dir <- c(rep("<=",2*k),"="); rhs <- c(target,-target,1)
   if(bounded){j <- seq_len(m);extra <- rbind(cbind(2*k+1+j,j,1),cbind(2*k+1+m+j,j,1));dir <- c(dir,rep(c(">=","<="),each=m));rhs <- c(rhs,l,u)
@@ -156,6 +171,13 @@ check_feasibility <- function(M,target,tolerance=1e-6,lower=0,upper=1,
   if(delta>0) {slack <- u-w; if(sum(slack)>0) w <- w+delta*slack/sum(slack)}
   if(delta<0) {slack <- w-l; if(sum(slack)>0) w <- w+delta*slack/sum(slack)}
   if(!bounded) w <- w/sum(w)
+  # Each pattern mass must split across its members inside their boxes.
+  # Do not report an optimum if the repaired witness fails normalization.
+  if (bounded && (abs(box_mass(w) - 1) > mass_guard ||
+                  any(w < l - mass_guard | w > u + mass_guard))) {
+    f$status <- "numerically_ambiguous"
+    return(f)
+  }
   # Box support function via LP dual variables for upper-cap constraints.
   if(!bounded) {
     d <- lpSolve::lp("max",c(target,-target,-1,1),
