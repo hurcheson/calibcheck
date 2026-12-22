@@ -17,7 +17,8 @@ Description: Checks whether nonnegative weights that sum to one can reproduce
     unsupported categories and effective sample sizes. For background on
     survey calibration see Deville and Särndal (1992)
     <doi:10.1080/01621459.1992.10475217>. For feasibility with weight
-    bounds see Espuny-Pujol et al. (2018) <doi:10.1007/s11222-017-9739-5>.
+    bounds see Espuny-Pujol, Morrissey and Williamson (2018)
+    <doi:10.1007/s11222-017-9739-5>.
     For linear programming duality see Boyd and Vandenberghe (2004)
     <doi:10.1017/CBO9780511804441>.
 License: MIT + file LICENSE
