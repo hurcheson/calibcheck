@@ -56,6 +56,8 @@ jobs:
     runs-on: ${{ matrix.config.os }}
     timeout-minutes: 30
     env:
+      # Resolve maintainer metadata at the primary site while mirrors catch up.
+      R_CRAN_WEB: https://cran.r-project.org
       _R_CHECK_CRAN_INCOMING_: 'true'
       _R_CHECK_CRAN_INCOMING_REMOTE_: 'true'
     steps:

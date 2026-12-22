@@ -36,3 +36,19 @@ minimum <- vapply(multiples, function(multiplier) {
 stopifnot(abs(minimum[1] - base$raw$gap) < 1e-8,
           all(minimum[4:6] < 1e-8))
 print(data.frame(multiple = multiples, minimum_percentage_points = 100 * minimum))
+
+# Fit the margins with survey, then illustrate why clipping followed by
+# renormalization can put weights back above the proposed normalized cap.
+design <- survey::svydesign(id = ~dnum, weights = ~pw, data = apiclus1)
+population <- data.frame(stype = factor(types, levels = types), Freq = counts)
+fitted <- survey::postStratify(design, ~stype, population)
+w <- as.numeric(stats::weights(fitted))
+w <- w / sum(w)
+clipped <- pmin(w, cap)
+clipped <- clipped / sum(clipped)
+result <- audit_calibration(M, target, raw = w, final = clipped, upper = cap)
+stopifnot(result$raw$gap < 1e-10, result$final$bound_violation > 0,
+          result$final$gap < result$feasibility$lower)
+print(c(fitted_gap = result$raw$gap, clipped_gap = result$final$gap,
+        limit = cap, maximum_after_normalization = max(clipped),
+        bounded_minimum = result$feasibility$upper))
