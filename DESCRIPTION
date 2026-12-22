@@ -1,7 +1,7 @@
 Package: calibcheck
 Type: Package
 Title: Audit Normalized Calibration Weights
-Version: 0.1.0
+Version: 0.1.0.9000
 Authors@R: person("Hurcheson Asante", "Ofori", role = c("aut", "cre", "cph"), email = "oforihurcheson@gmail.com")
 Author: Hurcheson Asante Ofori [aut, cre, cph]
 Maintainer: Hurcheson Asante Ofori <oforihurcheson@gmail.com>

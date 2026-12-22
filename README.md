@@ -1,7 +1,7 @@
 # calibcheck
 
 [![CRAN version](https://www.r-pkg.org/badges/version/calibcheck)](https://cran.r-project.org/package=calibcheck)
-[![DOI](https://img.shields.io/badge/DOI-10.32614%2FCRAN.package.calibcheck-blue)](https://doi.org/10.32614/CRAN.package.calibcheck)
+[![DOI](https://img.shields.io/badge/DOI-10.32614%2FCRAN.package.calibcheck-blue)](https://cran.r-project.org/package=calibcheck)
 
 Can your data support the calibration targets you chose? calibcheck audits
 normalized weights from any estimator. It measures the smallest attainable margin
@@ -83,4 +83,4 @@ rows cannot reliably be grouped into complete margins; no total warning is infer
 ## Citation
 
 Ofori, Hurcheson Asante (2026). *calibcheck: Audit Normalized Calibration Weights*.
-R package version 0.1.0. [DOI: 10.32614/CRAN.package.calibcheck](https://doi.org/10.32614/CRAN.package.calibcheck).
+R package version 0.1.0. [DOI: 10.32614/CRAN.package.calibcheck](https://cran.r-project.org/package=calibcheck).

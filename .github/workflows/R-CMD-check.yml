@@ -37,9 +37,9 @@ jobs:
           echo "R_LIBS_USER=$R_LIBS_USER" >> "$GITHUB_ENV"
           cd "$RUNNER_TEMP/calibcheck-build"
           /usr/bin/R CMD build "$GITHUB_WORKSPACE"
-          /usr/bin/R CMD check --as-cran --no-manual calibcheck_0.1.0.tar.gz
+          /usr/bin/R CMD check --as-cran --no-manual calibcheck_*.tar.gz
           grep -E 'Status: (OK|[0-9]+ NOTE(S)?)$' calibcheck.Rcheck/00check.log
-          /usr/bin/R CMD INSTALL -l "$R_LIBS_USER" calibcheck_0.1.0.tar.gz
+          /usr/bin/R CMD INSTALL -l "$R_LIBS_USER" calibcheck_*.tar.gz
       - name: Independent oracles and application
         run: /usr/bin/Rscript -e 'library(calibcheck); source("validation/bounded_parity.R"); source("validation/concentration_parity.R"); source("validation/state_example.R")'
       - name: Coverage
@@ -93,16 +93,16 @@ jobs:
           Rscript -e 'x <- spelling::spell_check_package(Sys.getenv("RUNNER_TEMP") |> file.path("calibcheck-source")); print(x); stopifnot(nrow(x) == 0)'
           cd "$RUNNER_TEMP/calibcheck-release"
           R CMD build "$RUNNER_TEMP/calibcheck-source"
-          R CMD check --as-cran calibcheck_0.1.0.tar.gz
+          R CMD check --as-cran calibcheck_*.tar.gz
           test -f calibcheck.Rcheck/calibcheck-manual.pdf
-          sha256sum calibcheck_0.1.0.tar.gz
+          sha256sum calibcheck_*.tar.gz
       - name: Upload release-check evidence
         if: matrix.config.os == 'ubuntu-latest' && matrix.config.r == 'release' && always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: release-check-evidence
           path: |
-            ${{ runner.temp }}/calibcheck-release/calibcheck_0.1.0.tar.gz
+            ${{ runner.temp }}/calibcheck-release/calibcheck_*.tar.gz
             ${{ runner.temp }}/calibcheck-release/calibcheck.Rcheck/00check.log
             ${{ runner.temp }}/calibcheck-release/calibcheck.Rcheck/calibcheck-manual.pdf
           if-no-files-found: warn
